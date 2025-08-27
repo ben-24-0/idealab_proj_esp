@@ -1,5 +1,3 @@
-
-
 export default function Faculties() {
   const facultyList = [
     {
@@ -45,51 +43,55 @@ export default function Faculties() {
             Our Team
           </h2>
 
-        {/* Faculties */}
-        <h3 className="text-2xl font-semibold text-gray-200 mb-6 text-center">
-          Faculties
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 mb-16">
-          {facultyList.map((faculty, index) => (
-            <div
-              key={index}
-              className="bg-gray-800 rounded-2xl p-6 text-center shadow-lg hover:shadow-xl transition"
-            >
-              <img
-                src={faculty.img}
-                alt={faculty.name}
-                className="w-32 h-32 object-cover rounded-full mx-auto mb-4"
-              />
-              <h4 className="text-xl font-semibold text-white">{faculty.name}</h4>
-              <p className="text-yellow-400">{faculty.role}</p>
-              <p className="text-gray-400 mt-2">{faculty.desc}</p>
-            </div>
-          ))}
-        </div>
+          {/* Faculties */}
+          <h3 className="text-2xl font-semibold text-gray-200 mb-6 text-center">
+            Faculties
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 mb-16">
+            {facultyList.map((faculty, index) => (
+              <div
+                key={index}
+                className="bg-gray-800 rounded-2xl p-6 text-center shadow-lg hover:shadow-xl transition"
+              >
+                <img
+                  src={faculty.img}
+                  alt={faculty.name}
+                  className="w-32 h-32 object-cover rounded-full mx-auto mb-4"
+                />
+                <h4 className="text-xl font-semibold text-white">
+                  {faculty.name}
+                </h4>
+                <p className="text-yellow-400">{faculty.role}</p>
+                <p className="text-gray-400 mt-2">{faculty.desc}</p>
+              </div>
+            ))}
+          </div>
 
-        {/* Student Ambassadors */}
-        <h3 className="text-2xl font-semibold text-gray-200 mb-6 text-center">
-          Student Ambassadors
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-          {ambassadors.map((student, index) => (
-            <div
-              key={index}
-              className="bg-gray-800 rounded-2xl p-6 text-center shadow-lg hover:shadow-xl transition"
-            >
-              <img
-                src={student.img}
-                alt={student.name}
-                className="w-28 h-28 object-cover rounded-full mx-auto mb-4"
-              />
-              <h4 className="text-lg font-semibold text-white">{student.name}</h4>
-              <p className="text-blue-400">{student.role}</p>
-              <p className="text-gray-400 mt-2">{student.desc}</p>
-            </div>
-          ))}
+          {/* Student Ambassadors */}
+          <h3 className="text-2xl font-semibold text-gray-200 mb-6 text-center">
+            Student Ambassadors
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+            {ambassadors.map((student, index) => (
+              <div
+                key={index}
+                className="bg-gray-800 rounded-2xl p-6 text-center shadow-lg hover:shadow-xl transition"
+              >
+                <img
+                  src={student.img}
+                  alt={student.name}
+                  className="w-28 h-28 object-cover rounded-full mx-auto mb-4"
+                />
+                <h4 className="text-lg font-semibold text-white">
+                  {student.name}
+                </h4>
+                <p className="text-blue-400">{student.role}</p>
+                <p className="text-gray-400 mt-2">{student.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
     </div>
   );
 }

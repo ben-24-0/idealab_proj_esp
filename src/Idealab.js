@@ -8,15 +8,186 @@ import {
   Phone,
   MapPin,
 } from "lucide-react";
+import mqtt from "mqtt";
 
 const Idealab = () => {
   const [scrollY, setScrollY] = useState(0);
-  const labOccupied = true;
+  const [labStatus, setLabStatus] = useState("unknown");
+  const [connectionStatus, setConnectionStatus] = useState("connecting");
+  const [lastUpdate, setLastUpdate] = useState(null);
+  const [client, setClient] = useState(null);
+  const [updateTimer, setUpdateTimer] = useState(null);
+  const [isWaiting, setIsWaiting] = useState(false);
+  const [waitTimeRemaining, setWaitTimeRemaining] = useState(0);
+
+  // Function to manually test MQTT by sending a message
+  const testMQTT = () => {
+    if (client && connectionStatus === "connected") {
+      const testStatus = labStatus === "free" ? "occupied" : "free";
+      client.publish("lab/status", testStatus, { qos: 1 });
+      console.log(`📤 Sent test message: ${testStatus}`);
+    }
+  };
+
+  // Function to update lab status with debouncing
+  const updateLabStatus = (newStatus) => {
+    const status = newStatus.toLowerCase().trim();
+    
+    // Clear any existing timer
+    if (updateTimer) {
+      clearTimeout(updateTimer);
+      setUpdateTimer(null);
+    }
+
+    // If status is changing to "occupied", add a 10-second delay
+    if (status === "occupied" && labStatus !== "occupied") {
+      console.log("🕐 Lab became occupied, waiting 10 seconds before updating...");
+      setIsWaiting(true);
+      setWaitTimeRemaining(10);
+
+      // Start countdown
+      const countdownInterval = setInterval(() => {
+        setWaitTimeRemaining(prev => {
+          if (prev <= 1) {
+            clearInterval(countdownInterval);
+            setIsWaiting(false);
+            setLabStatus(status);
+            setLastUpdate(new Date());
+            console.log("✅ Timer completed, status updated to occupied");
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      // Set the main timer
+      const timer = setTimeout(() => {
+        setIsWaiting(false);
+        setLabStatus(status);
+        setLastUpdate(new Date());
+        setUpdateTimer(null);
+        console.log("✅ Lab status updated to occupied after 10-second delay");
+      }, 10000);
+
+      setUpdateTimer(timer);
+    } else {
+      // For "free" status or other statuses, update immediately
+      console.log(`📨 Immediate status update: ${status}`);
+      setLabStatus(status);
+      setLastUpdate(new Date());
+      setIsWaiting(false);
+      setWaitTimeRemaining(0);
+    }
+  };
+
+  // Function to cancel the waiting timer
+  const cancelWaitTimer = () => {
+    if (updateTimer) {
+      clearTimeout(updateTimer);
+      setUpdateTimer(null);
+      setIsWaiting(false);
+      setWaitTimeRemaining(0);
+      console.log("⏹️ Timer cancelled by user");
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
     window.addEventListener("scroll", handleScroll);
+
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    // MQTT broker options
+    const options = {
+      keepalive: 60,
+      clientId: "react_client_" + Math.random().toString(16).substr(2, 8),
+      protocolId: "MQTT",
+      protocolVersion: 4,
+      clean: true,
+      reconnectPeriod: 1000,
+      connectTimeout: 30 * 1000,
+      will: {
+        topic: "WillMsg",
+        payload: "Connection Closed abnormally..!",
+        qos: 0,
+        retain: false,
+      },
+    };
+
+    // Try multiple brokers for better reliability
+    const brokers = [
+      "wss://broker.hivemq.com:8884/mqtt",
+      "wss://mqtt.eclipseprojects.io:443/mqtt",
+    ];
+
+    let client;
+    let brokerIndex = 0;
+
+    const connectToBroker = () => {
+      try {
+        console.log(`🔄 Attempting to connect to: ${brokers[brokerIndex]}`);
+        setConnectionStatus("connecting");
+
+        client = mqtt.connect(brokers[brokerIndex], options);
+
+        client.on("connect", () => {
+          console.log("✅ Connected to MQTT broker");
+          setConnectionStatus("connected");
+          setClient(client); // Store client reference
+
+          client.subscribe("lab/status", { qos: 1 }, (err) => {
+            if (!err) {
+              console.log("📡 Subscribed to lab/status");
+              // Send a test message to check connectivity
+              client.publish("lab/test", "React client connected", { qos: 0 });
+            } else {
+              console.error("❌ Failed to subscribe:", err);
+            }
+          });
+        });
+
+        client.on("message", (topic, message) => {
+          if (topic === "lab/status") {
+            const status = message.toString();
+            console.log("📨 Received lab status:", status);
+            updateLabStatus(status);
+          }
+        });
+
+        client.on("error", (err) => {
+          console.error("❌ MQTT Connection error:", err);
+          setConnectionStatus("error");
+        });
+
+        client.on("offline", () => {
+          console.log("🔌 MQTT Client offline");
+          setConnectionStatus("offline");
+        });
+
+        client.on("reconnect", () => {
+          console.log("🔄 MQTT Client reconnecting...");
+          setConnectionStatus("reconnecting");
+        });
+      } catch (error) {
+        console.error("❌ Failed to connect to broker:", error);
+        brokerIndex = (brokerIndex + 1) % brokers.length;
+        setTimeout(connectToBroker, 5000);
+      }
+    };
+
+    connectToBroker();
+
+    return () => {
+      if (updateTimer) {
+        clearTimeout(updateTimer);
+      }
+      if (client) {
+        console.log("🔌 Disconnecting MQTT client");
+        client.end();
+      }
+    };
   }, []);
 
   const facilities = [
@@ -143,42 +314,128 @@ const Idealab = () => {
       {/* Lab Status Section */}
       <section
         id="lab-status"
-        className="py-20 bg-blue-900 border-t border-gray-800"
+        className="py-20 bg-gray-900 border-t border-gray-800"
       >
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-            LAB <span className="text-grey-600">STATUS</span>
+            LAB <span className="text-blue-600">STATUS</span>
           </h2>
 
-          {/* Dynamic Occupancy Status */}
-          <p className="text-xl mb-8">
-            {labOccupied ? (
+          {/* Connection Status Indicator */}
+          <div className="mb-4 flex justify-center items-center gap-2">
+            <div
+              className={`w-3 h-3 rounded-full ${
+                connectionStatus === "connected"
+                  ? "bg-green-500 animate-pulse"
+                  : connectionStatus === "connecting" ||
+                    connectionStatus === "reconnecting"
+                  ? "bg-yellow-500 animate-spin"
+                  : "bg-red-500"
+              }`}
+            ></div>
+            <span className="text-sm text-gray-400">
+              {connectionStatus === "connected"
+                ? "Connected to MQTT"
+                : connectionStatus === "connecting"
+                ? "Connecting..."
+                : connectionStatus === "reconnecting"
+                ? "Reconnecting..."
+                : connectionStatus === "offline"
+                ? "Offline"
+                : "Connection Error"}
+            </span>
+          </div>
+
+          <p className="text-xl mb-4">
+            {isWaiting ? (
+              <span className="text-yellow-400 font-semibold">
+                🕐 Lab status changing... waiting {waitTimeRemaining}s before confirming
+              </span>
+            ) : labStatus === "occupied" ? (
               <span className="text-red-400 font-semibold">
-                ❌ The lab is currently occupied.
+                🔴 The lab is currently occupied
+              </span>
+            ) : labStatus === "free" ? (
+              <span className="text-green-400 font-semibold">
+                🟢 The lab is free and available
               </span>
             ) : (
-              <span className="text-green-400 font-semibold">
-                ✅ The lab is free and ready!
+              <span className="text-yellow-400 font-semibold">
+                🟡 Waiting for status data...
               </span>
             )}
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {labOccupied ? (
-              <button className="border-2 border-gray-500 text-gray-500 px-8 py-3 font-semibold cursor-not-allowed uppercase">
-                Lab Unavailable
+          {/* Show cancel button when waiting */}
+          {isWaiting && (
+            <div className="mb-4">
+              <button 
+                onClick={cancelWaitTimer}
+                className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded text-sm transition-colors"
+              >
+                Cancel Wait Timer
               </button>
-            ) : (
+            </div>
+          )}
+
+          {/* Last Update Time */}
+          {lastUpdate && (
+            <p className="text-sm text-gray-500 mb-6">
+              Last updated: {lastUpdate.toLocaleTimeString()}
+            </p>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            {labStatus === "occupied" ? (
+              <button
+                className="bg-red-500 hover:bg-red-600 text-white px-8 py-3 font-semibold uppercase rounded transition-colors cursor-not-allowed"
+                disabled
+              >
+                Lab Currently Busy
+              </button>
+            ) : labStatus === "free" ? (
               <>
-                <button className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 font-semibold transition-colors duration-200 border-2 border-green-500 uppercase">
+                <button className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 font-semibold uppercase rounded transition-colors">
                   Book Now
                 </button>
-                <button className="border-2 border-yellow-400 text-yellow-400 hover:bg-yellow-400 hover:text-black px-8 py-3 font-semibold transition-colors duration-200 uppercase">
+                <button className="border-2 border-yellow-400 text-yellow-400 hover:bg-yellow-400 hover:text-black px-8 py-3 font-semibold transition-colors duration-200 uppercase rounded">
                   Take Tour
                 </button>
               </>
+            ) : (
+              <button
+                className="bg-gray-500 text-gray-300 px-8 py-3 font-semibold uppercase rounded cursor-not-allowed"
+                disabled
+              >
+                Status Unknown
+              </button>
             )}
           </div>
+
+          {/* Debug Section (remove in production) */}
+          {process.env.NODE_ENV === "development" && (
+            <div className="mt-8 p-4 bg-gray-800 rounded-lg text-left text-sm">
+              <h4 className="text-white font-semibold mb-2">Debug Info:</h4>
+              <p className="text-gray-300">Connection: {connectionStatus}</p>
+              <p className="text-gray-300">Lab Status: {labStatus}</p>
+              <p className="text-gray-300">Is Waiting: {isWaiting ? "Yes" : "No"}</p>
+              <p className="text-gray-300">Wait Time Remaining: {waitTimeRemaining}s</p>
+              <p className="text-gray-300">
+                Last Update: {lastUpdate ? lastUpdate.toISOString() : "None"}
+              </p>
+              <div className="mt-3">
+                {/* <button
+                  onClick={testMQTT}
+                  disabled={connectionStatus !== "connected"}
+                  className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 text-white px-4 py-2 rounded text-sm transition-colors"
+                >
+                  {connectionStatus === "connected"
+                    ? "Test MQTT (Toggle Status)"
+                    : "MQTT Not Connected"}
+                </button> */}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
