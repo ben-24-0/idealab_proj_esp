@@ -19,6 +19,8 @@ const Idealab = () => {
   const [updateTimer, setUpdateTimer] = useState(null);
   const [isWaiting, setIsWaiting] = useState(false);
   const [waitTimeRemaining, setWaitTimeRemaining] = useState(0);
+  const [autoFreeTimer, setAutoFreeTimer] = useState(null); // New timer for auto-free
+  const [timeUntilFree, setTimeUntilFree] = useState(0); // Countdown for auto-free
 
   // Function to manually test MQTT by sending a message
   const testMQTT = () => {
@@ -29,14 +31,18 @@ const Idealab = () => {
     }
   };
 
-  // Function to update lab status with debouncing
+  // Function to update lab status with proper timing
   const updateLabStatus = (newStatus) => {
     const status = newStatus.toLowerCase().trim();
 
-    // Clear any existing timer
+    // Clear any existing timers
     if (updateTimer) {
       clearTimeout(updateTimer);
       setUpdateTimer(null);
+    }
+    if (autoFreeTimer) {
+      clearInterval(autoFreeTimer);
+      setAutoFreeTimer(null);
     }
 
     // If status is changing to "occupied", add a 10-second delay
@@ -47,7 +53,7 @@ const Idealab = () => {
       setIsWaiting(true);
       setWaitTimeRemaining(10);
 
-      // Start countdown
+      // Start countdown for the 10-second delay
       const countdownInterval = setInterval(() => {
         setWaitTimeRemaining((prev) => {
           if (prev <= 1) {
@@ -56,6 +62,9 @@ const Idealab = () => {
             setLabStatus(status);
             setLastUpdate(new Date());
             console.log("✅ Timer completed, status updated to occupied");
+
+            // Start the 2-minute auto-free countdown
+            startAutoFreeCountdown();
             return 0;
           }
           return prev - 1;
@@ -69,17 +78,55 @@ const Idealab = () => {
         setLastUpdate(new Date());
         setUpdateTimer(null);
         console.log("✅ Lab status updated to occupied after 10-second delay");
+
+        // Start the 2-minute auto-free countdown
+        startAutoFreeCountdown();
       }, 10000);
 
       setUpdateTimer(timer);
+    } else if (status === "free") {
+      // For "free" status, update immediately and clear auto-free timer
+      console.log(`📨 Lab status updated to free`);
+      setLabStatus(status);
+      setLastUpdate(new Date());
+      setIsWaiting(false);
+      setWaitTimeRemaining(0);
+      setTimeUntilFree(0);
+
+      // Clear auto-free timer since lab is now free
+      if (autoFreeTimer) {
+        clearInterval(autoFreeTimer);
+        setAutoFreeTimer(null);
+      }
     } else {
-      // For "free" status or other statuses, update immediately
+      // For other statuses, update immediately
       console.log(`📨 Immediate status update: ${status}`);
       setLabStatus(status);
       setLastUpdate(new Date());
       setIsWaiting(false);
       setWaitTimeRemaining(0);
     }
+  };
+
+  // Function to start the 2-minute countdown until auto-free
+  const startAutoFreeCountdown = () => {
+    setTimeUntilFree(120); // 2 minutes = 120 seconds
+
+    const interval = setInterval(() => {
+      setTimeUntilFree((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setAutoFreeTimer(null);
+          console.log(
+            "⏰ 2 minutes elapsed - lab should become free automatically"
+          );
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    setAutoFreeTimer(interval);
   };
 
   // Function to cancel the waiting timer
@@ -91,6 +138,13 @@ const Idealab = () => {
       setWaitTimeRemaining(0);
       console.log("⏹️ Timer cancelled by user");
     }
+  };
+
+  // Format time remaining as MM:SS
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
   useEffect(() => {
@@ -137,12 +191,11 @@ const Idealab = () => {
         client.on("connect", () => {
           console.log("✅ Connected to MQTT broker");
           setConnectionStatus("connected");
-          setClient(client); // Store client reference
+          setClient(client);
 
           client.subscribe("lab/status", { qos: 1 }, (err) => {
             if (!err) {
               console.log("📡 Subscribed to lab/status");
-              // Send a test message to check connectivity
               client.publish("lab/test", "React client connected", { qos: 0 });
             } else {
               console.error("❌ Failed to subscribe:", err);
@@ -184,6 +237,9 @@ const Idealab = () => {
     return () => {
       if (updateTimer) {
         clearTimeout(updateTimer);
+      }
+      if (autoFreeTimer) {
+        clearInterval(autoFreeTimer);
       }
       if (client) {
         console.log("🔌 Disconnecting MQTT client");
@@ -357,6 +413,11 @@ const Idealab = () => {
             ) : labStatus === "occupied" ? (
               <span className="text-red-400 font-semibold">
                 🔴 The lab is currently occupied
+                {timeUntilFree > 0 && (
+                  <span className="block text-sm text-gray-400 mt-2">
+                    Auto-free in: {formatTime(timeUntilFree)}
+                  </span>
+                )}
               </span>
             ) : labStatus === "free" ? (
               <span className="text-green-400 font-semibold">
@@ -428,10 +489,16 @@ const Idealab = () => {
                 Wait Time Remaining: {waitTimeRemaining}s
               </p>
               <p className="text-gray-300">
+                Auto-Free Timer:{" "}
+                {timeUntilFree > 0
+                  ? `${formatTime(timeUntilFree)}`
+                  : "Not running"}
+              </p>
+              <p className="text-gray-300">
                 Last Update: {lastUpdate ? lastUpdate.toISOString() : "None"}
               </p>
               <div className="mt-3">
-                {/* <button
+                <button
                   onClick={testMQTT}
                   disabled={connectionStatus !== "connected"}
                   className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 text-white px-4 py-2 rounded text-sm transition-colors"
@@ -439,7 +506,7 @@ const Idealab = () => {
                   {connectionStatus === "connected"
                     ? "Test MQTT (Toggle Status)"
                     : "MQTT Not Connected"}
-                </button> */}
+                </button>
               </div>
             </div>
           )}
