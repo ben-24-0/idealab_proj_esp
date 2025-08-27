@@ -32,7 +32,7 @@ const Idealab = () => {
   // Function to update lab status with debouncing
   const updateLabStatus = (newStatus) => {
     const status = newStatus.toLowerCase().trim();
-    
+
     // Clear any existing timer
     if (updateTimer) {
       clearTimeout(updateTimer);
@@ -41,13 +41,15 @@ const Idealab = () => {
 
     // If status is changing to "occupied", add a 10-second delay
     if (status === "occupied" && labStatus !== "occupied") {
-      console.log("🕐 Lab became occupied, waiting 10 seconds before updating...");
+      console.log(
+        "🕐 Lab became occupied, waiting 10 seconds before updating..."
+      );
       setIsWaiting(true);
       setWaitTimeRemaining(10);
 
       // Start countdown
       const countdownInterval = setInterval(() => {
-        setWaitTimeRemaining(prev => {
+        setWaitTimeRemaining((prev) => {
           if (prev <= 1) {
             clearInterval(countdownInterval);
             setIsWaiting(false);
@@ -192,9 +194,9 @@ const Idealab = () => {
 
   const facilities = [
     {
-      title: "3D Printing",
+      title: "3D and Resin Printing",
       description:
-        "Advanced 3D printing technology for rapid prototyping and custom manufacturing",
+        "Advanced 3D and resin printing technology for rapid prototyping and custom manufacturing",
       icon: <Printer className="w-12 h-12 text-yellow-400" />,
       image:
         "https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?w=400&h=300&fit=crop",
@@ -349,7 +351,8 @@ const Idealab = () => {
           <p className="text-xl mb-4">
             {isWaiting ? (
               <span className="text-yellow-400 font-semibold">
-                🕐 Lab status changing... waiting {waitTimeRemaining}s before confirming
+                🕐 Lab status changing... waiting {waitTimeRemaining}s before
+                confirming
               </span>
             ) : labStatus === "occupied" ? (
               <span className="text-red-400 font-semibold">
@@ -369,7 +372,7 @@ const Idealab = () => {
           {/* Show cancel button when waiting */}
           {isWaiting && (
             <div className="mb-4">
-              <button 
+              <button
                 onClick={cancelWaitTimer}
                 className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded text-sm transition-colors"
               >
@@ -418,8 +421,12 @@ const Idealab = () => {
               <h4 className="text-white font-semibold mb-2">Debug Info:</h4>
               <p className="text-gray-300">Connection: {connectionStatus}</p>
               <p className="text-gray-300">Lab Status: {labStatus}</p>
-              <p className="text-gray-300">Is Waiting: {isWaiting ? "Yes" : "No"}</p>
-              <p className="text-gray-300">Wait Time Remaining: {waitTimeRemaining}s</p>
+              <p className="text-gray-300">
+                Is Waiting: {isWaiting ? "Yes" : "No"}
+              </p>
+              <p className="text-gray-300">
+                Wait Time Remaining: {waitTimeRemaining}s
+              </p>
               <p className="text-gray-300">
                 Last Update: {lastUpdate ? lastUpdate.toISOString() : "None"}
               </p>

@@ -1,38 +1,59 @@
 export default function Faculties() {
   const facultyList = [
     {
-      name: "Tom Anto",
+      name: "Abi Mathew",
       role: "Faculty In-Charge",
-      img: "/tom.jpg", // replace with real image path
-      desc: "Guiding innovation and research at AICTE IDEA Lab.",
+
+      img: "/abi_mathew.jpg",
+      desc: "Guiding innovation and research at AICTE IDEALab Fisat.",
     },
     {
-      name: "Abi Mathew",
-      role: "Assistant Professor",
-      img: "/abi.jpg",
+      name: "Tom Anto",
+      role: "Faculty In-Charge",
+      img: "/tom_anto.jpg", // replace with real image path
       desc: "Expert in prototyping and hands-on digital fabrication.",
     },
+
     {
       name: "Noble G",
       role: "Coordinator",
-      img: "/noble.jpg",
+      img: "/noble_g.jpg",
       desc: "Passionate about mentoring students in creative projects.",
     },
   ];
 
   const ambassadors = [
+    { name: "AV Navneeth Sagar", role: "Ambassador", img: "/nasa.png" },
+    { name: "Benson Eldho", role: "Ambassador", img: "/ben.png" },
+    { name: "Anirudh", role: "Ambassador", img: "/anirudh.jpg" },
+    { name: "Annmary Benny", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Iris", role: "Ambassador", img: "/ambassador.jpg" },
     {
-      name: "Student 1",
+      name: "Gautham Shankar N.V.",
       role: "Ambassador",
-      img: "/student1.jpg",
-      desc: "Helping peers explore innovation and prototyping.",
+      img: "/ambassador.jpg",
     },
+    { name: "Navaneeth P Nair", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Harry Abraham", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Avanthika U", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Muhammed Hashim", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Devanand P Shibu", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Sree Devi K.P.", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Fijin Mohammed K P", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Ashwin Praseed", role: "Ambassador", img: "/ambassador.jpg" },
     {
-      name: "Student 2",
+      name: "Jeslet Mariya Shaiju",
       role: "Ambassador",
-      img: "/student2.jpg",
-      desc: "Encouraging collaboration and creativity in the lab.",
+      img: "/ambassador.jpg",
     },
+    { name: "Cibin Joseph", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Mehwish V S", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Abhishek Murali", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Amar Chand S", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Amandev Sudhir", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Govind Gopan", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Sruthy Sreeni", role: "Ambassador", img: "/ambassador.jpg" },
+    { name: "Naila K S", role: "Ambassador", img: "/ambassador.jpg" },
   ];
 
   return (
@@ -51,17 +72,17 @@ export default function Faculties() {
             {facultyList.map((faculty, index) => (
               <div
                 key={index}
-                className="bg-gray-800 rounded-2xl p-6 text-center shadow-lg hover:shadow-xl transition"
+                className="bg-gray-800 rounded-s-2xl p-6 text-center shadow-lg hover:shadow-xl transition"
               >
                 <img
                   src={faculty.img}
                   alt={faculty.name}
-                  className="w-32 h-32 object-cover rounded-full mx-auto mb-4"
+                  className="w-28 h-32 object-cover rounded-xl  mx-auto mb-4"
                 />
                 <h4 className="text-xl font-semibold text-white">
                   {faculty.name}
                 </h4>
-                <p className="text-yellow-400">{faculty.role}</p>
+                <p className="text-blue-400">{faculty.role}</p>
                 <p className="text-gray-400 mt-2">{faculty.desc}</p>
               </div>
             ))}
@@ -85,7 +106,7 @@ export default function Faculties() {
                 <h4 className="text-lg font-semibold text-white">
                   {student.name}
                 </h4>
-                <p className="text-blue-400">{student.role}</p>
+                <p className="text-blue-700">{student.role}</p>
                 <p className="text-gray-400 mt-2">{student.desc}</p>
               </div>
             ))}
