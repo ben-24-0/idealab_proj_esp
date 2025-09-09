@@ -64,7 +64,7 @@ const Idealab = () => {
             console.log("✅ Timer completed, status updated to occupied");
 
             // Start the 2-minute auto-free countdown
-            startAutoFreeCountdown();
+            // startAutoFreeCountdown();
             return 0;
           }
           return prev - 1;
@@ -109,36 +109,8 @@ const Idealab = () => {
   };
 
   // Function to start the 2-minute countdown until auto-free
-  const startAutoFreeCountdown = () => {
-    setTimeUntilFree(120); // 2 minutes = 120 seconds
-
-    const interval = setInterval(() => {
-      setTimeUntilFree((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setAutoFreeTimer(null);
-          console.log(
-            "⏰ 2 minutes elapsed - lab should become free automatically"
-          );
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    setAutoFreeTimer(interval);
-  };
 
   // Function to cancel the waiting timer
-  const cancelWaitTimer = () => {
-    if (updateTimer) {
-      clearTimeout(updateTimer);
-      setUpdateTimer(null);
-      setIsWaiting(false);
-      setWaitTimeRemaining(0);
-      console.log("⏹️ Timer cancelled by user");
-    }
-  };
 
   // Format time remaining as MM:SS
   const formatTime = (seconds) => {
@@ -413,11 +385,7 @@ const Idealab = () => {
             ) : labStatus === "occupied" ? (
               <span className="text-red-400 font-semibold">
                 🔴 The lab is currently occupied
-                {timeUntilFree > 0 && (
-                  <span className="block text-sm text-gray-400 mt-2">
-                    Auto-free in: {formatTime(timeUntilFree)}
-                  </span>
-                )}
+          
               </span>
             ) : labStatus === "free" ? (
               <span className="text-green-400 font-semibold">
@@ -430,18 +398,7 @@ const Idealab = () => {
             )}
           </p>
 
-          {/* Show cancel button when waiting */}
-          {isWaiting && (
-            <div className="mb-4">
-              <button
-                onClick={cancelWaitTimer}
-                className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded text-sm transition-colors"
-              >
-                Cancel Wait Timer
-              </button>
-            </div>
-          )}
-
+    
           {/* Last Update Time */}
           {lastUpdate && (
             <p className="text-sm text-gray-500 mb-6">
